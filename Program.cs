@@ -97,16 +97,28 @@ namespace CarSales
                     });
                 }
 
-                IdentityUserModel admin = new IdentityUserModel
-                {
-                    UserName = "Admin",
-                    Email = "admin@example.com",
-                    PhoneNumber = "08123141254"
-                };
+                string? adminEmail = app.Configuration["Admin:Email"];
+                string? adminPassword = app.Configuration["Admin:Password"];
 
-                IdentityResult res = await userManager.CreateAsync(admin, "Admin123!");
-                if (res.Succeeded)
+                if (!string.IsNullOrWhiteSpace(adminEmail) &&
+                    !string.IsNullOrWhiteSpace(adminPassword) &&
+                    await userManager.FindByEmailAsync(adminEmail) is null)
                 {
+                    IdentityUserModel admin = new IdentityUserModel
+                    {
+                        UserName = "Admin",
+                        Email = adminEmail,
+                        PhoneNumber = "08123141254"
+                    };
+
+                    IdentityResult res = await userManager.CreateAsync(admin, adminPassword);
+                    if (!res.Succeeded)
+                    {
+                        throw new InvalidOperationException(
+                            "Admin account could not be created: " +
+                            string.Join("; ", res.Errors.Select(e => e.Description)));
+                    }
+
                     await userManager.AddToRoleAsync(admin, role);
                 }
             }
