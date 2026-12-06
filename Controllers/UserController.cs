@@ -62,6 +62,7 @@ namespace CarSales.Controllers
 
         [HttpPost]
         [Route("/register")]
+        [EnableRateLimiting("login")]
         public async Task<IActionResult> Register([FromForm] RegisterFormModel model)
         {
             if (!ModelState.IsValid)
@@ -99,6 +100,7 @@ namespace CarSales.Controllers
 
         [HttpPost]
         [Route("/login")]
+        [EnableRateLimiting("login")]
         public async Task<IActionResult> Login([FromForm] LoginFormModel model)
         {
             if (!ModelState.IsValid)
@@ -109,11 +111,11 @@ namespace CarSales.Controllers
 
             IdentityUserModel? user = await _userManager.FindByEmailAsync(model.Email);
             if (user == null) {
-                TempData["Error"] = "No such user found.";
+                TempData["Error"] = "Login failed.";
                 return BadRequest();
             }
 
-            SignInResult result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: false);
+            SignInResult result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
             if (result.Succeeded)
             {
                 TempData["Success"] = "Login successful!";

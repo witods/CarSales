@@ -26,15 +26,26 @@ namespace CarSales
             builder.Services.AddAuthentication();
             builder.Services.AddAuthorization();
 
-            builder.Services.AddRateLimiter(_ => _
-                .AddFixedWindowLimiter(policyName: "fixed", options =>
-                {
-                    options.PermitLimit = 1;
-                    options.Window = TimeSpan.FromSeconds(1);
-                    options.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-                    options.QueueLimit = 2;
-                })
-            );
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+                options.AddPolicy("fixed", context => RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 30,
+                        Window = TimeSpan.FromSeconds(10)
+                    }));
+
+                options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 10,
+                        Window = TimeSpan.FromMinutes(1)
+                    }));
+            });
 
             builder.Services.AddIdentity<IdentityUserModel, IdentityRoleModel>(
                 options =>
@@ -76,6 +87,7 @@ namespace CarSales
             app.UseStaticFiles();
 
             app.UseRouting();
+            app.UseRateLimiter();
 
             app.UseAuthentication();
             app.UseAuthorization();
