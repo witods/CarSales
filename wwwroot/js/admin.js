@@ -87,6 +87,7 @@ async function submitEditCar(carId) {
     try {
         await fetch('/admin/car/edit', {
             method: 'POST',
+            headers: csrfHeaders(),
             body: formData
         })
 
@@ -104,7 +105,8 @@ async function deleteCar(carId) {
 
     try {
         await fetch("/admin/car/delete/" + carId, {
-            method: 'POST'
+            method: 'POST',
+            headers: csrfHeaders()
         })
 
         window.location.reload()
@@ -142,6 +144,7 @@ async function saveCar(e) {
     try {
         await fetch('/admin/car/create', {
             method: 'POST',
+            headers: csrfHeaders(),
             body: formData
         })
 
@@ -164,6 +167,7 @@ async function toggleUserAdmin(username, userId, isAdmin) {
     try {
         await fetch(`/admin/user/role`, {
             method: 'POST',
+            headers: csrfHeaders(),
             body: formData
         })
 

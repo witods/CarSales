@@ -19,6 +19,7 @@ async function login() {
     try {
         const response = await fetch("/login", {
             method: "POST",
+            headers: csrfHeaders(),
             body: formData
         });
 

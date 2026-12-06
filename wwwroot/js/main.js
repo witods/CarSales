@@ -1,7 +1,8 @@
 ﻿async function logout() {
     try {
         const response = await fetch('/logout', {
-            method: 'POST'
+            method: 'POST',
+            headers: csrfHeaders()
         });
 
         if (response.ok) {
@@ -11,6 +12,11 @@
     } catch {
         return
     }
+}
+
+function csrfHeaders() {
+    const token = document.querySelector('meta[name="csrf-token"]').content;
+    return { 'RequestVerificationToken': token };
 }
 
 function page(pageNumber, curPage) {

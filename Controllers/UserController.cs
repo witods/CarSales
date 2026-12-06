@@ -10,7 +10,6 @@ namespace CarSales.Controllers
 {
 
     [EnableRateLimiting("fixed")]
-    [IgnoreAntiforgeryToken]
     [ApiController]
     public class UserController : Controller
     {

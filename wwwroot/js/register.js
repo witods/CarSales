@@ -31,6 +31,7 @@ async function register() {
     try {
         const response = await fetch("/register", {
             method: "POST",
+            headers: csrfHeaders(),
             body: formData
         });
 

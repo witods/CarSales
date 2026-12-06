@@ -19,7 +19,14 @@ namespace CarSales
             builder.Services.AddTransient<IEmailSender<IdentityUserModel>, EmailService>();
             builder.Services.AddScoped<CarService>();
 
-            builder.Services.AddControllersWithViews();
+            builder.Services.AddControllersWithViews(options =>
+            {
+                options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+            });
+            builder.Services.AddAntiforgery(options =>
+            {
+                options.SuppressXFrameOptionsHeader = true;
+            });
             builder.Services.AddDbContext<DatabaseContext>(options =>
                 options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
             
@@ -78,11 +85,29 @@ namespace CarSales
                 options.ExpireTimeSpan = TimeSpan.FromDays(3);
                 options.Cookie.Name = "Authentication";
                 options.ReturnUrlParameter = string.Empty;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.SameSite = SameSiteMode.Strict;
             });
 
             WebApplication app = builder.Build();
 
-            app.MapIdentityApi<IdentityUserModel>();
+            app.UseHsts();
+            app.UseHttpsRedirection();
+
+            app.Use(async (context, next) =>
+            {
+                context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                context.Response.Headers["X-Frame-Options"] = "DENY";
+                context.Response.Headers["Referrer-Policy"] = "no-referrer";
+                context.Response.Headers["Content-Security-Policy"] =
+                    "default-src 'self'; " +
+                    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
+                    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
+                    "font-src 'self' https://cdn.jsdelivr.net; " +
+                    "img-src 'self' data:; " +
+                    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+                await next();
+            });
 
             app.UseStaticFiles();
 
