@@ -43,9 +43,9 @@ namespace CarSales.Services
             {
                 CarSortEnum.Price => parameters.SortDescending ? query.OrderByDescending(c => c.Price) : query.OrderBy(c => c.Price),
                 CarSortEnum.Year => parameters.SortDescending ? query.OrderByDescending(c => c.Year) : query.OrderBy(c => c.Year),
-                CarSortEnum.CreatedAt => parameters.SortDescending ? query.OrderByDescending(c => c.CreatedAt) : query.OrderBy(c => c.CreatedAt),
+                _ => parameters.SortDescending ? query.OrderByDescending(c => c.CreatedAt) : query.OrderBy(c => c.CreatedAt),
 
-                _ => throw new ArgumentException()
+                
             };
 
             return await Utility.GetPageAsync<CarModel>(query, parameters.Page);
@@ -70,8 +70,22 @@ namespace CarSales.Services
                 ImageUrl = imageUrl,
             };
 
-            await _databasesContext.Cars.AddAsync(car);
-            return await _databasesContext.SaveChangesAsync() > 0;
+            try
+            {
+                await _databasesContext.Cars.AddAsync(car);
+                if (await _databasesContext.SaveChangesAsync() > 0)
+                {
+                    return true;
+                }
+            }
+            catch
+            {
+                Utility.DeleteImage(imageUrl);
+                throw;
+            }
+
+            Utility.DeleteImage(imageUrl);
+            return false;
         }
 
         public async Task<bool> EditCarAsync(CreateCarFormModel createCarForm)
@@ -83,15 +97,17 @@ namespace CarSales.Services
                 return false;
             }
 
+            string? oldImageUrl = null;
+            string? newImageUrl = null;
             if (createCarForm.Image != null)
             {
-                string? imageUrl = await Utility
-                    .UpdateCarImage(car.ImageUrl, createCarForm.Image);
-                if (imageUrl == null)
+               newImageUrl = await Utility.UploadCarImage(createCarForm.Image);
+                if (newImageUrl == null)
                 {
                     return false;
                 }
-                car.ImageUrl = imageUrl;
+                oldImageUrl = car.ImageUrl;
+                car.ImageUrl = newImageUrl;
             }
 
             car.Make = createCarForm.Make.ToUpper();
@@ -101,8 +117,32 @@ namespace CarSales.Services
             car.Description = createCarForm.Description;
             car.Color = createCarForm.Color.ToUpper();
 
-            _databasesContext.Cars.Update(car);
-            return await _databasesContext.SaveChangesAsync() > 0;
+            try
+            {
+                _databasesContext.Cars.Update(car);
+                if (await _databasesContext.SaveChangesAsync() > 0)
+                {
+                    if (oldImageUrl != null)
+                    {
+                        Utility.DeleteImage(oldImageUrl);
+                    }
+                    return true;
+                }
+            }
+            catch
+            {
+                if (newImageUrl != null)
+                {
+                    Utility.DeleteImage(newImageUrl);
+                }
+                throw;
+            }
+
+            if (newImageUrl != null)
+            {
+                Utility.DeleteImage(newImageUrl);
+            }
+            return false;
         }
 
         public async Task<bool> DeleteCarAsync(int id)
@@ -113,13 +153,14 @@ namespace CarSales.Services
                 return false;
             }
 
-            if (!Utility.DeleteImage(car.ImageUrl)) 
+            _databasesContext.Cars.Remove(car);
+            if (await _databasesContext.SaveChangesAsync() == 0)
             {
                 return false;
             }
 
-            _databasesContext.Cars.Remove(car);
-            return await _databasesContext.SaveChangesAsync() > 0;
+            Utility.DeleteImage(car.ImageUrl);
+            return true;
         }
 
         public async Task<CarModel?> GetCarByIdAsync(int id)

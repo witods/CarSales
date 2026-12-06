@@ -99,6 +99,7 @@ namespace CarSales.Controllers
 
         [HttpPost]
         [Route("/admin/car/create")]
+        [RequestSizeLimit(3 * 1024 * 1024)]
         public async Task<IActionResult> CreateCar([FromForm] CreateCarFormModel createCarForm)
         {
             if (!ModelState.IsValid)
@@ -126,6 +127,7 @@ namespace CarSales.Controllers
 
         [HttpPost]
         [Route("/admin/car/edit")]
+        [RequestSizeLimit(3 * 1024 * 1024)]
         public async Task<IActionResult> EditCar([FromForm] CreateCarFormModel createCarForm)
         {
             if (!ModelState.IsValid)
