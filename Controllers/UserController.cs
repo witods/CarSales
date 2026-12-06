@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using SignInResult = Microsoft.AspNetCore.Identity.SignInResult;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CarSales.Controllers
 {
@@ -81,7 +82,7 @@ namespace CarSales.Controllers
             if (result.Succeeded)
             {
                 SignInResult loginResult = await _signInManager.PasswordSignInAsync(user, model.Password, false, lockoutOnFailure: false);
-                if (!result.Succeeded)
+                if (!loginResult.Succeeded)
                 {
                     await _userManager.DeleteAsync(user);
                     TempData["Error"] = "Unable to register.";
@@ -128,12 +129,9 @@ namespace CarSales.Controllers
 
         [HttpPost]
         [Route("/logout")]
-        public async Task<IActionResult> Logout() {
-            string? userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (userId == null || await _userManager.FindByIdAsync(userId) == null)
-            {
-                return Unauthorized();
-            }
+        [Authorize]
+        public async Task<IActionResult> Logout()
+        {
             await _signInManager.SignOutAsync();
             return Ok();
         }
