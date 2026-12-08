@@ -21,13 +21,17 @@ namespace CarSales.Controllers
         private readonly UserManager<IdentityUserModel> _userManager;
         private readonly RoleManager<IdentityRoleModel> _roleManager;
         private readonly CarService _carService;
+        private readonly ILogger<AdminController> _logger;
+        private string? ActorId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         public AdminController(UserManager<IdentityUserModel> userManager, 
             RoleManager<IdentityRoleModel> roleManager, 
-            CarService carService) {
+            CarService carService, 
+            ILogger<AdminController> logger) {
             _userManager = userManager;
             _roleManager = roleManager;
             _carService = carService;
+            _logger = logger;
         }
 
 
@@ -119,6 +123,7 @@ namespace CarSales.Controllers
                 return BadRequest();
             }
 
+            _logger.LogInformation("Car created actor={ActorId}", ActorId);
             TempData["Success"] = "Created!";
             return Ok();
         }
@@ -147,6 +152,7 @@ namespace CarSales.Controllers
                 return BadRequest();
             }
 
+            _logger.LogInformation("Car edited car={CarId} actor={ActorId}", createCarForm.Id, ActorId);
             TempData["Success"] = "Edited!";
             return Ok();
         }
@@ -162,6 +168,7 @@ namespace CarSales.Controllers
                 return BadRequest();
             }
 
+            _logger.LogInformation("Car deleted car={CarId} actor={ActorId}", id, ActorId);
             TempData["SuccessS"] = "Deleted!";
             return Ok();
         }
@@ -203,6 +210,8 @@ namespace CarSales.Controllers
 
             if (result.Succeeded)
             {
+                _logger.LogInformation("User role updated user={UserId} isAdmin={IsAdmin} actor={ActorId}", 
+                    user.Id, userAndRoleForm.IsAdmin, ActorId);
                 TempData["Success"] = userAndRoleForm.IsAdmin ? 
                     $"Added Admin Role for {user.Email}" : 
                     $"Removed Admin Role for {user.Email}";

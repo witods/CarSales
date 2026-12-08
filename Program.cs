@@ -14,6 +14,13 @@ namespace CarSales
         {
             var builder = WebApplication.CreateBuilder(args);
 
+            builder.Logging.AddSimpleConsole(options =>
+            {
+                options.SingleLine = true;
+                options.TimestampFormat = "yyyy-MM-dd HH:mm:ss ";
+                options.UseUtcTimestamp = true;
+            });
+
             string connectionString = builder.Configuration.GetValue<string>("ConnectionString") ?? throw new Exception("No Connection String provided.");
 
             builder.Services.AddTransient<IEmailSender<IdentityUserModel>, EmailService>();

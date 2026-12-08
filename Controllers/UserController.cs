@@ -16,13 +16,19 @@ namespace CarSales.Controllers
     {
         private readonly UserManager<IdentityUserModel> _userManager;
         private readonly SignInManager<IdentityUserModel> _signInManager;
+        private readonly ILogger<UserController> _logger;
+
+        private string ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "-";
+        private string? CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         public UserController(
             UserManager<IdentityUserModel> userManager,
-            SignInManager<IdentityUserModel> signInManager)
+            SignInManager<IdentityUserModel> signInManager,
+            ILogger<UserController> logger)
         {
             _userManager = userManager;
             _signInManager = signInManager;
+            _logger = logger;
         }
 
 
@@ -30,6 +36,7 @@ namespace CarSales.Controllers
         [Route("/accessdenied")]
         public IActionResult AccessDenied()
         {
+            _logger.LogWarning("Access denied user={UserId} ip={Ip}", CurrentUserId ?? "-", ClientIp);
             return View();
         }
 
@@ -89,6 +96,7 @@ namespace CarSales.Controllers
                     return Unauthorized();
                 }
 
+                _logger.LogInformation("Registration succeeded user={UserId} ip={Ip}", user.Id, ClientIp);
                 TempData["Success"] = "Registration successful!";
                 return Ok();
             }
@@ -111,6 +119,7 @@ namespace CarSales.Controllers
 
             IdentityUserModel? user = await _userManager.FindByEmailAsync(model.Email);
             if (user == null) {
+                _logger.LogWarning("Failed login reason=unknown-user user=- ip={Ip}", ClientIp);
                 TempData["Error"] = "Login failed.";
                 return BadRequest();
             }
@@ -118,10 +127,13 @@ namespace CarSales.Controllers
             SignInResult result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
             if (result.Succeeded)
             {
+                _logger.LogInformation("Login succeeded user={UserId} ip={Ip}", user.Id, ClientIp);
                 TempData["Success"] = "Login successful!";
                 return Ok();
             }
 
+            _logger.LogWarning("Failed login reason={Reason} user={UserId} ip={Ip}",
+                result.IsLockedOut ? "locked-out" : "wrong-password", user.Id, ClientIp);
             TempData["Error"] = "Login failed.";
             return BadRequest();
         }
@@ -132,6 +144,7 @@ namespace CarSales.Controllers
         [Authorize]
         public async Task<IActionResult> Logout()
         {
+            _logger.LogInformation("Logout user={UserId}", CurrentUserId);
             await _signInManager.SignOutAsync();
             return Ok();
         }
